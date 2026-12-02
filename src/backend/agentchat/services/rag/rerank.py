@@ -7,6 +7,7 @@ from agentchat.schemas.rerank import RerankResultModel
 
 
 class Reranker:
+    MAX_FLAT_DOCUMENTS = 100
 
     @classmethod
     async def request_rerank(cls, query, documents):
@@ -17,23 +18,38 @@ class Reranker:
             "Authorization": f"Bearer {app_settings.multi_models.rerank.api_key}",
             "Content-Type": "application/json"
         }
-        payload = {
-            "model": app_settings.multi_models.rerank.model_name,
-            "input": {
-                "query": query,
-                "documents": documents
-            },
-            "parameters": {
-                "return_documents": True,
-                "top_n": app_settings.rag.retrival.get('top_k') * 2
+        base_url = app_settings.multi_models.rerank.base_url
+        top_n = app_settings.rag.retrival.get('top_k') * 2
+        # DashScope nests its parameters under input/parameters; other endpoints
+        # (Cohere-style: AssetFeed, Jina, Cohere) take a flat body and accept at most
+        # MAX_FLAT_DOCUMENTS documents, so extra candidates are dropped.
+        dashscope = "/services/rerank/" in base_url
+        if dashscope:
+            payload = {
+                "model": app_settings.multi_models.rerank.model_name,
+                "input": {
+                    "query": query,
+                    "documents": documents
+                },
+                "parameters": {
+                    "return_documents": True,
+                    "top_n": top_n
+                }
             }
-        }
+        else:
+            documents = documents[:cls.MAX_FLAT_DOCUMENTS]
+            payload = {
+                "model": app_settings.multi_models.rerank.model_name,
+                "query": query,
+                "documents": documents,
+                "top_n": min(top_n, len(documents))
+            }
 
         async with aiohttp.ClientSession() as session:
-            async with session.post(url=app_settings.multi_models.rerank.base_url, headers=headers, data=json.dumps(payload)) as response:
+            async with session.post(url=base_url, headers=headers, data=json.dumps(payload)) as response:
                 if response.status == 200:
                     result = await response.json()
-                    return result['output']['results']
+                    return result['output']['results'] if dashscope else result['results']
                 else:
                     response.raise_for_status()
 

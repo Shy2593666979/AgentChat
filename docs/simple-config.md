@@ -105,6 +105,20 @@ multi_models:
     model_name: "gte-rerank-v2"
 ```
 
+也可以用 AssetFeed 的向量与重排模型。`rerank.base_url` 不含 `/services/rerank/` 时，AgentChat 按 Cohere 风格请求（`model`、`query`、`documents`、`top_n`，读取 `results[].index` 与 `relevance_score`），单次最多发送 100 条候选。API Key 在 [assetfeed.com/api-keys](https://assetfeed.com/api-keys) 创建，模型说明见 [向量](https://assetfeed.com/models/embeddings) 与 [重排](https://assetfeed.com/models/reranker) 页面，价格见 [pricing](https://assetfeed.com/pricing)。使用免费套餐额度支付的请求，可能会被存储最长 24 个月，并用于训练 AssetFeed 模型（[推理数据政策](https://assetfeed.com/inference-data-policy)）。
+
+```yaml
+multi_models:
+  embedding:
+    api_key: "AssetFeed API Key"
+    base_url: "https://api.assetfeed.com/api/v1/models"
+    model_name: "assetfeed/assetfeed-embed-v1"
+  rerank:
+    api_key: "AssetFeed API Key"
+    base_url: "https://api.assetfeed.com/api/v1/models/rerank"
+    model_name: "assetfeed/assetfeed-rerank-v1"
+```
+
 天气、Tavily、邮件等工具仍遵循各自的服务配置要求。它们不再是基础启动的必填项，不代表全部工具都已免 Key。默认 MCP 也需要远端端点可访问，并绑定到智能体后才会用于该智能体的对话。
 
 ## 修改端口或部署地址
