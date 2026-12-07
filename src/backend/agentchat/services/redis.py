@@ -1,4 +1,4 @@
-import pickle
+import json
 from typing import Optional
 
 import redis
@@ -31,27 +31,25 @@ class RedisClient:
 
     def setNx(self, key, value, expiration=3600):
         try:
-            if pickled := pickle.dumps(value):
-                result = self.connection.setnx(key, pickled)
-                if not result:
-                    return False
-                self.connection.expire(key, expiration)
-                return True
+            serialized = json.dumps(value, ensure_ascii=False).encode("utf-8")
+            result = self.connection.setnx(key, serialized)
+            if not result:
+                return False
+            self.connection.expire(key, expiration)
+            return True
         except TypeError as exc:
-            raise TypeError('RedisCache only accepts values that can be pickled. ') from exc
+            raise TypeError('RedisCache only accepts JSON-serializable values.') from exc
         finally:
             self.close()
 
     def set(self, key, value, expiration=3600):
         try:
-            if pickled := pickle.dumps(value):
-                result = self.connection.setex(key, expiration, pickled)
-                if not result:
-                    raise ValueError('redis could not set value')
-            else:
-                logger.error('pickle error, value={}', value)
+            serialized = json.dumps(value, ensure_ascii=False).encode("utf-8")
+            result = self.connection.setex(key, expiration, serialized)
+            if not result:
+                raise ValueError('redis could not set value')
         except TypeError as exc:
-            raise TypeError('RedisCache only accepts values that can be pickled. ') from exc
+            raise TypeError('RedisCache only accepts JSON-serializable values.') from exc
         finally:
             self.close()
 
@@ -99,7 +97,14 @@ class RedisClient:
     def get(self, key):
         try:
             value = self.connection.get(key)
-            return pickle.loads(value) if value else None
+            if not value:
+                return None
+            if isinstance(value, bytes):
+                value = value.decode("utf-8")
+            return json.loads(value)
+        except (UnicodeDecodeError, json.JSONDecodeError):
+            logger.warning("Failed to decode cached JSON value for key={}; treating as cache miss", key)
+            return None
         finally:
             self.close()
 
