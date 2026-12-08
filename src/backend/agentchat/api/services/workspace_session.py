@@ -31,7 +31,7 @@ class WorkSpaceSessionService:
 
     @classmethod
     async def get_workspace_session_from_id(cls, session_id, user_id):
-        result = await WorkSpaceSessionDao.get_workspace_session_from_id(session_id)
+        result = await WorkSpaceSessionDao.get_workspace_session_from_id(session_id, user_id)
         if result is None:
             return None
         return result.to_dict()
