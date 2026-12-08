@@ -48,10 +48,15 @@ class WorkSpaceSessionDao:
         return workspace_session
 
     @classmethod
-    async def get_workspace_session_from_id(cls, session_id):
+    async def get_workspace_session_from_id(cls, session_id, user_id=None):
         async with async_session_getter() as session:
-            workspace_session = await session.get(WorkSpaceSession, session_id)
-            return workspace_session
+            statement = select(WorkSpaceSession).where(
+                WorkSpaceSession.session_id == session_id
+            )
+            if user_id is not None:
+                statement = statement.where(WorkSpaceSession.user_id == user_id)
+            result = await session.exec(statement)
+            return result.first()
 
     @classmethod
     async def clear_workspace_session_contexts(cls, session_id):
