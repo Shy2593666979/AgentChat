@@ -108,6 +108,8 @@ class RegisterMcpService:
             )
             await RegisterMcpDao.save_mcp_with_tools(mcp, tools)
         else:
+            if existing.user_id != user_id:
+                raise PermissionError(f"MCP server '{mcp_id}' is owned by another user")
             mcp = existing
             for t in tools:
                 await RegisterMcpDao.save_tool(t)

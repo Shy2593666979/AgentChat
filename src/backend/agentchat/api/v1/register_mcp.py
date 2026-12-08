@@ -1,5 +1,5 @@
 from loguru import logger
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 from pydantic import ValidationError
 
 from agentchat.api.services.user import UserPayload, get_login_user
@@ -21,7 +21,10 @@ async def register_mcp_server(
     except ValidationError as err:
         logger.error(f"传入不合法的OpenAPI Schema: {err}")
         raise err
-    result = await RegisterMcpService.register_mcp(req, login_user.user_id)
+    try:
+        result = await RegisterMcpService.register_mcp(req, login_user.user_id)
+    except PermissionError as err:
+        raise HTTPException(status_code=403, detail=str(err)) from err
     return resp_200(data=result)
 
 
