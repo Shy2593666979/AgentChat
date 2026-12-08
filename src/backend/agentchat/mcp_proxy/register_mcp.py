@@ -157,7 +157,16 @@ class RegisterMcpService:
 
 
     @classmethod
-    async def get_tools_for_server(cls, server_key: str) -> list[dict]:
+    async def _verify_server_owner(cls, server_key: str, user_id: str | None) -> None:
+        if user_id is None:
+            return
+        server = await RegisterMcpDao.get_by_id(server_key)
+        if server is None or server.user_id != user_id:
+            raise PermissionError(f"Access denied to MCP server '{server_key}'")
+
+    @classmethod
+    async def get_tools_for_server(cls, server_key: str, user_id: str | None = None) -> list[dict]:
+        await cls._verify_server_owner(server_key, user_id)
         if server_key in _tool_cache:
             return _tool_cache[server_key]
         tools = await RegisterMcpDao.get_tools_by_mcp_id(server_key)
@@ -167,7 +176,14 @@ class RegisterMcpService:
         return schemas
 
     @classmethod
-    async def call_tool(cls, server_key: str, tool_name: str, arguments: dict) -> dict:
+    async def call_tool(
+        cls,
+        server_key: str,
+        tool_name: str,
+        arguments: dict,
+        user_id: str | None = None,
+    ) -> dict:
+        await cls._verify_server_owner(server_key, user_id)
         tool = await RegisterMcpDao.get_tool_by_name(server_key, tool_name)
         if tool is None:
             logger.warning(f"Tool not found: {tool_name} in server: {server_key}")
