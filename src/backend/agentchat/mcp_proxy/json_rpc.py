@@ -9,35 +9,52 @@ from typing import Any
 from fastapi import Request
 from loguru import logger
 
+from agentchat.auth import AuthJWT
 from agentchat.schemas.json_rpc import JsonRpcError, JsonRpcResponse
 from agentchat.mcp_proxy.register_mcp import RegisterMcpService
 from agentchat.settings import app_settings
 
 
+def get_authenticated_user_id(request: Request) -> str | None:
+    """
+    验证请求的 JWT 认证信息并返回当前 user_id。
+    支持 Authorization Bearer Header、JWT Cookie 以及 Query ?token=。
+    """
+    try:
+        query_token = request.query_params.get("token")
+        authorize = AuthJWT(req=request)
+        if query_token:
+            authorize.jwt_required(auth_from="websocket", token=query_token)
+            raw_jwt = authorize.get_raw_jwt(encoded_token=query_token)
+            subject = raw_jwt.get("sub") if isinstance(raw_jwt, dict) else None
+        else:
+            authorize.jwt_required()
+            subject = authorize.get_jwt_subject()
+        if not subject:
+            return None
+        try:
+            payload = json.loads(subject)
+            if isinstance(payload, dict) and payload.get("user_id") is not None:
+                return str(payload["user_id"])
+        except (json.JSONDecodeError, TypeError):
+            return str(subject)
+        return None
+    except Exception:
+        return None
+
+
 def check_auth(request: Request) -> bool:
     """
     验证请求的认证信息
-    支持 Query token 和 Bearer token 两种方式
+    支持 Bearer JWT、Cookie JWT 和 Query token
 
     Args:
         request: FastAPI Request 对象
 
     Returns:
-        认证成功或已禁用返回 True，否则返回 False
+        认证成功返回 True，否则返回 False
     """
-    # 移动到agentchat平台后全部不走鉴权
-    return True
-
-
-    # if not settings.auth_enabled:
-    #     return True
-    # token = settings.auth_token
-    # if not token:
-    #     return False
-    # if request.query_params.get("token") == token:
-    #     return True
-    # bearer = request.headers.get("Authorization", "").removeprefix("Bearer ").strip()
-    # return bearer == token
+    return get_authenticated_user_id(request) is not None
 
 
 def rpc_ok(rpc_id: Any, result: Any) -> JsonRpcResponse:
