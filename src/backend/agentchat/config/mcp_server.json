@@ -478,5 +478,309 @@
       "web_search",
       "web_fetch"
     ]
+  },
+  {
+    "server_name": "Floo",
+    "mcp_as_tool_name": "floo_app_deployment",
+    "description": "通过 Floo 构建、部署和运行生产 Web 应用，管理托管 Postgres、登录、定时任务与文件存储。子智能体可以调用多个自身工具，所以将用户问题整合询问一次即可。",
+    "url": "https://api.getfloo.com/mcp",
+    "type": "streamable_http",
+    "config": {},
+    "imported_config": {
+      "mcpServers": {
+        "floo": {
+          "url": "https://api.getfloo.com/mcp",
+          "type": "streamable_http",
+          "headers": {
+            "Authorization": "Bearer <your FLOO_KEY>"
+          }
+        }
+      }
+    },
+    "params": [
+      {
+        "name": "list_orgs",
+        "description": "List your Floo orgs",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_apps",
+        "description": "List the apps in one org",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "plan_deploy",
+        "description": "Decide where an app's code lives (your GitHub repository, or hosted by Floo) and get the next call to make; it creates nothing",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "create_app",
+        "description": "Create an app from your GitHub repository or with code Floo hosts; a Floo-hosted app's first deploy starts at once",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_app_status",
+        "description": "Whether a commit is live on dev and, if not, why and what to do next",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_files",
+        "description": "List a Floo-hosted app's files",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_file",
+        "description": "Read a Floo-hosted app's code file",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "write_files",
+        "description": "Change a Floo-hosted app's code with no git; each write_files call is one commit that deploys to dev",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "create_git_token",
+        "description": "A short-lived git password for a Floo-hosted app's repository",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "begin_github_setup",
+        "description": "Install Floo's GitHub App on the account that owns your repository, so Floo can read it",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "poll_github_setup",
+        "description": "Check the status of the GitHub App installation started by begin_github_setup",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "set_app_source",
+        "description": "Point an existing app at a GitHub repository; a push to its branch deploys dev",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_deploys",
+        "description": "Find deploys for an app",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_deploy",
+        "description": "Get a deploy and wait on it",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_deploy_steps",
+        "description": "List the steps of a deploy",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "create_deploy",
+        "description": "Start a deploy",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_logs",
+        "description": "Runtime logs for an app",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "set_env_var",
+        "description": "Set a variable or secret and apply it",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "restart_app",
+        "description": "Restart an app",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "invite_to_app",
+        "description": "Invite a person by email to sign in to an app",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "list_releases",
+        "description": "List releases",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "promote_app",
+        "description": "Promote a release (destructive)",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "rollback_deploy",
+        "description": "Roll back a deploy (destructive)",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_spend_cap",
+        "description": "Get the spend cap",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "get_paygo_balance",
+        "description": "Get the remaining pay-as-you-go credit",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "search_api",
+        "description": "Find any other Floo /v1 operation",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_api",
+        "description": "Call any other Floo /v1 read operation",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "write_api",
+        "description": "Call any other Floo /v1 write operation",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "search_app_api",
+        "description": "Find your own app's routes",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "read_app_api",
+        "description": "Call your own app's routes as you (read)",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      },
+      {
+        "name": "write_app_api",
+        "description": "Call your own app's routes as you (write)",
+        "input_schema": {
+          "type": "object",
+          "properties": {}
+        }
+      }
+    ],
+    "config_enabled": true,
+    "logo_url": "https://agentchat.oss-cn-beijing.aliyuncs.com/icons/mcp/mcp.png",
+    "tools": [
+      "list_orgs",
+      "list_apps",
+      "plan_deploy",
+      "create_app",
+      "get_app_status",
+      "list_files",
+      "read_file",
+      "write_files",
+      "create_git_token",
+      "begin_github_setup",
+      "poll_github_setup",
+      "set_app_source",
+      "list_deploys",
+      "get_deploy",
+      "list_deploy_steps",
+      "create_deploy",
+      "get_logs",
+      "set_env_var",
+      "restart_app",
+      "invite_to_app",
+      "list_releases",
+      "promote_app",
+      "rollback_deploy",
+      "get_spend_cap",
+      "get_paygo_balance",
+      "search_api",
+      "read_api",
+      "write_api",
+      "search_app_api",
+      "read_app_api",
+      "write_app_api"
+    ]
   }
 ]
