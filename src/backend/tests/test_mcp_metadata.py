@@ -195,7 +195,7 @@ class MetadataTests(unittest.IsolatedAsyncioTestCase):
 class DefaultMCPTests(unittest.IsolatedAsyncioTestCase):
     async def test_defaults_load_without_network_are_idempotent_and_preserve_existing_records(self):
         configs = json.loads((ROOT / "config/mcp_server.json").read_text(encoding="utf-8"))
-        self.assertEqual(len(configs), 3)
+        self.assertEqual(len(configs), 4)
         self.assertTrue(all(config["mcp_as_tool_name"] and config["description"] for config in configs))
         records = [SimpleNamespace(mcp_server_id="old-feishu", user_id="0", server_name="飞书", url="http://47.95.23.87:8000/sse"),
                    SimpleNamespace(mcp_server_id="personal-feishu", user_id="user", server_name="飞书", url="http://47.95.23.87:8000/sse")]
@@ -231,7 +231,7 @@ class DefaultMCPTests(unittest.IsolatedAsyncioTestCase):
         await ns["_init_system_mcp_server"]()
         self.assertEqual([row.mcp_server_id for row in records], ids)
         service.create_mcp_server.assert_awaited()
-        self.assertEqual(service.create_mcp_server.await_count, 3)
+        self.assertEqual(service.create_mcp_server.await_count, 4)
         service.update_mcp_server.assert_not_awaited()
         self.assertIn("personal-feishu", ids)
         self.assertIn("old-feishu", ids)
