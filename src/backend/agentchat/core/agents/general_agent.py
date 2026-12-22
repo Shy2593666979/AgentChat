@@ -22,7 +22,7 @@ from langgraph.config import get_stream_writer
 from langgraph.runtime import Runtime
 from langgraph.types import Command
 from loguru import logger
-from pydantic import BaseModel
+from pydantic import BaseModel, PositiveInt
 
 from agentchat.api.services.agent_skill import AgentSkillService
 from agentchat.api.services.llm import LLMService
@@ -47,6 +47,12 @@ class StreamAgentState(AgentState):
 
 
 MAX_TOOLS_SIZE = 10
+DEFAULT_MAX_MODEL_CALLS = 25
+
+
+class ModelCallLimitExceeded(Exception):
+    """本轮模型调用次数已达上限。"""
+
 
 class AgentConfig(BaseModel):
     user_id: str
@@ -56,25 +62,29 @@ class AgentConfig(BaseModel):
     tool_ids: List[str]
     agent_skill_ids: List[str]
     system_prompt: str
+    max_model_calls: PositiveInt = DEFAULT_MAX_MODEL_CALLS
     enable_memory: bool = False
     name: str = None
 
 
 
 class EmitEventAgentMiddleware(AgentMiddleware):
-    def __init__(self, name_resolver_func):
+    def __init__(self, name_resolver_func, max_model_calls: int = DEFAULT_MAX_MODEL_CALLS):
         super().__init__()
 
         self.name_resolver_func = name_resolver_func
+        self.max_model_calls = max_model_calls
 
     async def aafter_model(
         self, state: StreamAgentState, runtime: Runtime
     ) -> dict[str, Any] | None:
         last_message = state["messages"][-1]
         if last_message.tool_calls:
-            return {
-                "model_call_count": state["model_call_count"] + 1,
-            }
+            # 最后一次调用可以直接回答，但不再启动需要下一轮模型处理的工具。
+            count = state["model_call_count"] + 1
+            if count >= self.max_model_calls:
+                raise ModelCallLimitExceeded
+            return {"model_call_count": count}
 
         return {
             "jump_to": "end",
@@ -193,7 +203,9 @@ class GeneralAgent:
             max_tools=3 # 限制每次选择最多 3个工具
         )
 
-        emit_event_middleware = EmitEventAgentMiddleware(self.get_tool_display_name)
+        emit_event_middleware = EmitEventAgentMiddleware(
+            self.get_tool_display_name, self.agent_config.max_model_calls
+        )
 
         return [emit_event_middleware]
 
@@ -437,6 +449,15 @@ class GeneralAgent:
                         },
                     }
 
+        except ModelCallLimitExceeded:
+            yield {
+                "type": "error",
+                "timestamp": time.time(),
+                "data": {
+                    "code": "MODEL_CALL_LIMIT",
+                    "message": "本轮模型调用次数已达上限，请简化问题后重试。",
+                },
+            }
         # 针对模型回复进行兜底操作，错误类型包括：敏感词，模型问题
         except Exception as err:
             logger.error(f"LLM Model Error: {err}")
