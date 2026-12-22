@@ -478,5 +478,586 @@
       "web_search",
       "web_fetch"
     ]
+  },
+  {
+    "server_name": "Health Vietnam",
+    "mcp_as_tool_name": "health_vietnam_medical",
+    "description": "提供循证医学指南检索、16 项临床与健康计算器（如 CKD-EPI 2021 eGFR、WHO 亚太 BMI）、越南医疗目录及医疗健康岗位查询（12 个只读 MCP 工具，无需鉴权）。子智能体可以调用多个自身工具，所以将用户问题整合询问一次即可。",
+    "url": "https://healthvietnam.com/mcp",
+    "type": "streamable_http",
+    "config": {},
+    "imported_config": {
+      "mcpServers": {
+        "health-vietnam": {
+          "url": "https://healthvietnam.com/mcp",
+          "type": "streamable_http"
+        }
+      }
+    },
+    "params": [
+      {
+        "name": "search_medical_guides",
+        "description": "Search evidence-based medical articles across active site languages using hybrid FTS5 + medical synonym + semantic Vectorize ranking. Always cite the returned canonical HTML URL.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Medical query (condition, symptom, drug, lab test, or nutrition topic)."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 12,
+              "default": 6
+            }
+          },
+          "required": [
+            "query"
+          ]
+        }
+      },
+      {
+        "name": "get_medical_knowledge_graph",
+        "description": "Retrieve a 2-level read-only medical knowledge graph around an article slug, topic slug, standardized medical hub (`disease:<slug>`, `drug:<slug>`, `vaccine:<slug>`), or clinical tool slug.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "slug": {
+              "type": "string",
+              "description": "Article slug (e.g. tang-huyet-ap-ke-giet-nguoi-tham-lang)"
+            },
+            "topic": {
+              "type": "string",
+              "description": "Topic or specialty slug (e.g. tim-mach)"
+            },
+            "hub": {
+              "type": "string",
+              "description": "Standardized Medical Hub param `<kind>:<slug>` (e.g. disease:sot-xuat-huyet-dengue, drug:paracetamol, vaccine:vac-xin-6-trong-1)"
+            },
+            "tool": {
+              "type": "string",
+              "description": "Clinical calculator slug (e.g. bmi, egfr, blood-pressure)"
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          }
+        }
+      },
+      {
+        "name": "search_medical_hubs",
+        "description": "Look up standardized ICD-10 condition hubs, WHO ATC drug hubs, and vaccine hubs by Vietnamese/English/localized name, medical synonym, or ICD-10/ATC code (e.g. 'I10', 'N02BE01', 'paracetamol', 'sốt xuất huyết'). Returns canonical HTML URLs, medical codes, and graph parameters.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Condition, medication, or vaccine name, synonym, or ICD-10/WHO ATC code. Omit or leave empty to list top hubs."
+            },
+            "kind": {
+              "type": "string",
+              "enum": [
+                "disease",
+                "drug",
+                "vaccine",
+                "herb",
+                "nutrient",
+                "procedure"
+              ],
+              "description": "Optional filter by hub kind."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 25,
+              "default": 10
+            }
+          }
+        }
+      },
+      {
+        "name": "list_health_topics",
+        "description": "List primary medical specialties, subcategories, article counts, and canonical URLs for a supported language.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          }
+        }
+      },
+      {
+        "name": "recommend_clinical_tools",
+        "description": "Recommend the best matching calculators from all 41 clinical tools based on a natural-language question, symptom description, or extracted lab report keys (e.g. [\"creatinine\",\"ast\",\"alt\",\"platelets\",\"hba1c\"]), returning exact inputSchemas and examples ready for calculate_health_metric.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "User question, symptoms, or lab summary in Vietnamese or English."
+            },
+            "lab_keys": {
+              "type": "array",
+              "items": {
+                "type": "string"
+              },
+              "description": "Optional structured analyte keys read from a lab report (e.g. creatinine, ast, alt, platelets, hba1c, glucose, totalChol, hdl, ldl, triglycerides, sbp, dbp, hemoglobin, wbc, mcv, uacr)."
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 8,
+              "default": 5
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          }
+        }
+      },
+      {
+        "name": "calculate_health_metric",
+        "description": "Run deterministic clinical formulas for any of all 41 validated calculators & screeners (BMI WHO Asia-Pacific, eGFR CKD-EPI 2021, KFRE, FIB-4, AHA PREVENT 2024, Blood Pressure VNHA, HbA1c ADAG, Lipid, HOMA-IR, CBC/ANC, Lab Units SI↔US, Ovulation, Due Date, Diabetes Risk, PHQ-9/GAD-7/MDQ, AUDIT-C/BAC, Hybrid Symptom Triage, Child BMI/Milestones, Hearing HHIA-S, BHYT, Doctor Visit Prep, etc.). Never do mental math — always call this tool and cite canonicalUrl.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "enum": [
+                "bmi",
+                "protein",
+                "waist-body-fat",
+                "macro",
+                "hba1c",
+                "lipid",
+                "blood-pressure",
+                "homa-ir",
+                "egfr",
+                "fib4",
+                "sleep",
+                "exercise-calories",
+                "due-date",
+                "child-bmi",
+                "diabetes-risk",
+                "depression-anxiety-bipolar",
+                "alcohol-suite",
+                "nicotine-quit",
+                "bhyt-calculator",
+                "kidney-risk",
+                "colorectal-cancer-risk",
+                "ibs-screening",
+                "hearing-check",
+                "menopause-map",
+                "child-milestones",
+                "calcium-bone",
+                "allergy-navigator",
+                "seasonal-disease-advisor",
+                "diabetes-plate",
+                "celiac-risk",
+                "palliative-care",
+                "psychosis-screening",
+                "substance-addiction",
+                "teen-self-esteem",
+                "noise-exposure",
+                "cardio-prevent",
+                "symptom-checker",
+                "lab-units",
+                "cbc",
+                "ovulation",
+                "doctor-visit-prep"
+              ]
+            },
+            "inputs": {
+              "type": "object",
+              "description": "Tool-specific numeric/enum parameters (call recommend_clinical_tools or get_clinical_methodology first if unsure)."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          },
+          "required": [
+            "tool",
+            "inputs"
+          ]
+        }
+      },
+      {
+        "name": "get_clinical_methodology",
+        "description": "Get the complete clinical methodology dossier for a calculator (formulas, Vietnam WHO-APAC/VNHA/SI adaptations, how-to-read thresholds, clinical limitations, AI/OCR safeguards, inputSchema, example, citations, and medical review date), or omit `tool` to list the full 41-tool catalog.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "description": "Optional specific calculator slug; omit to list all tools."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          }
+        }
+      },
+      {
+        "name": "get_health_quiz_methodology",
+        "description": "Get the complete deterministic scoring methodology dossier for any of the 38 HealthVietnam interactive health quizzes (engine formulas, score bands, Vietnam/WHO-APAC adaptations, hard-caps, 115 safety rules, clinical exclusions, reviewer, and citations), or omit `quiz` to list all 38 quizzes and 5 engines.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "quiz": {
+              "type": "string",
+              "description": "Optional specific quiz slug (e.g. 8-chi-so-vang-tim-mach, danh-gia-che-do-an-viet); omit to list all 38 quizzes."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            }
+          }
+        }
+      },
+      {
+        "name": "calculate_vn_salary_benefits",
+        "description": "Stateless deterministic Vietnam 2026 Salary, PIT & BHXH Benefits Calculator (Law 109/2025 5-bracket PIT, 15.5M/6.2M relief, Decree 161/2026 2.53M base salary, Decree 253/2026 23M medical tax deduction, Decrees 192 & 350/2026 healthcare staff allowances, Law 113/2025 7-month 2nd-child maternity, sick leave, BHTN, BHXH lump-sum & pension).",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "tool": {
+              "type": "string",
+              "enum": [
+                "luong-gross-net",
+                "luong-phu-cap-y-te",
+                "so-sanh-offer-da-nguon",
+                "quyet-toan-thue-y-te",
+                "che-do-thai-san",
+                "che-do-om-dau",
+                "luong-tang-ca-thuong",
+                "tro-cap-that-nghiep",
+                "bhxh-mot-lan",
+                "luong-huu"
+              ],
+              "description": "Salary/benefits calculator slug (e.g. luong-gross-net, luong-phu-cap-y-te, che-do-thai-san, che-do-om-dau, quyet-toan-thue-y-te)."
+            },
+            "inputs": {
+              "type": "object",
+              "description": "Tool-specific parameters. Examples: luong-gross-net { amountVnd, mode: 'gross-to-net'|'net-to-gross', dependents, region, rulesetId, mealAllowanceVnd, annualMedicalExpenseVnd }; luong-phu-cap-y-te { salaryCoefficient, preferentialRatePct, hospitalTier, isSpecialDepartment, weekdayShifts, weekendShifts, surgeryRole, specialSurgeries..type3Surgeries, supplementalIncomeVnd }; so-sanh-offer-da-nguon { subMode: 'offer'|'multi-source', ... }; quyet-toan-thue-y-te { subMode: 'settlement'|'couple', ... }; che-do-thai-san { subMode: 'maternity'|'paternity', avg6MonthBhxhSalaryVnd, isSecondChild, childCount }; che-do-om-dau { bhxhSalaryVnd, sickDays, contributionYears, isLongTermDisease, recoveryDays }; luong-tang-ca-thuong { subMode: 'overtime'|'bonus', ... }; tro-cap-that-nghiep { subMode: 'bhtn'|'severance', ... }; bhxh-mot-lan { periods: [{year, months, monthlySalaryVnd}] | adjustedAvgSalaryVnd, yearsPre2014, yearsFrom2014 }; luong-huu { sex, contributionYears, adjustedAvgSalaryVnd, earlyRetirementYears }."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en"
+              ],
+              "default": "vi"
+            }
+          },
+          "required": [
+            "tool"
+          ]
+        }
+      },
+      {
+        "name": "search_medical_directory",
+        "description": "Search 84,000+ verified Vietnam hospitals, polyclinics, specialty clinics, vaccination centers, ISO 15189/CAP labs, pharmacies, and 6,000+ BHYT facilities with official 5-digit codes across Vietnam's 34 post-2025 provinces (with automatic 63-legacy-province resolution), clinical tiers, DoH quality scores, and JCI/WSO/RTAC accreditations.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Hospital/clinic name, 5-digit BHYT code (e.g. '79669'), or specialty keyword."
+            },
+            "province": {
+              "type": "string",
+              "description": "Post-2025 or legacy Vietnam province name/slug (e.g. 'ho-chi-minh', 'ha-noi', 'binh-duong', 'vinh-phuc')."
+            },
+            "facility_type": {
+              "type": "string",
+              "description": "Canonical EN type slug (general-hospital, specialized-hospital, general-clinic, dental-clinic, vaccination-center, diagnostic-lab, pharmacy...)."
+            },
+            "specialty": {
+              "type": "string",
+              "description": "Canonical EN specialty slug (cardiology, pediatrics, ob-gyn, oncology, dentistry, ophthalmology...)."
+            },
+            "bhyt_only": {
+              "type": "boolean",
+              "default": false
+            },
+            "international_only": {
+              "type": "boolean",
+              "default": false
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en",
+                "zh",
+                "lo",
+                "km",
+                "my",
+                "th",
+                "id"
+              ],
+              "default": "vi"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 10
+            }
+          }
+        }
+      },
+      {
+        "name": "search_healthcare_jobs",
+        "description": "Search 3,400+ live Vietnam healthcare job openings, 2,000+ verified employers, 40 Standard JDs, 270 interview Q&As, and 2026 salary benchmarks across 12 sectors, 21 categories, 32 professions, 63 provinces, and 6 company size tiers.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "query": {
+              "type": "string",
+              "description": "Keyword, clinical specialty, hospital/employer name, or role (e.g. 'bác sĩ tim mạch TP.HCM', 'Bệnh viện Tâm Anh', 'điều dưỡng không trực đêm')."
+            },
+            "track": {
+              "type": "string",
+              "enum": [
+                "doctor",
+                "nursing",
+                "pharma",
+                "healthtech"
+              ],
+              "description": "Optional coarse clinical career track filter."
+            },
+            "category": {
+              "type": "string",
+              "description": "Optional canonical category slug (21 categories, e.g. 'bac-si', 'nha-khoa', 'dinh-duong', 'tam-ly-suc-khoe-tinh-than')."
+            },
+            "sector": {
+              "type": "string",
+              "description": "Optional canonical sector slug (12 sectors: y-te, duoc, nha-khoa, tham-my-lam-dep, dinh-duong, cham-soc-suc-khoe, xet-nghiem, thiet-bi-y-te, healthtech, fitness-wellness, me-be, y-hoc-co-truyen)."
+            },
+            "profession": {
+              "type": "string",
+              "description": "Optional canonical profession code (32 professions, e.g. 'bac-si-da-khoa', 'dieu-duong', 'qa-qc-duoc-ra')."
+            },
+            "city": {
+              "type": "string",
+              "enum": [
+                "hcm",
+                "hanoi",
+                "danang",
+                "cantho",
+                "hybrid",
+                "other"
+              ],
+              "description": "Optional Vietnam city hub filter."
+            },
+            "province": {
+              "type": "string",
+              "description": "Optional Vietnam province slug or name across all 63 provinces (e.g. 'binh-duong', 'khanh-hoa')."
+            },
+            "companySize": {
+              "type": "string",
+              "enum": [
+                "micro",
+                "small",
+                "medium",
+                "large",
+                "enterprise"
+              ],
+              "description": "Optional employer headcount tier filter."
+            },
+            "license": {
+              "type": "string",
+              "enum": [
+                "required",
+                "sponsored",
+                "not_required"
+              ],
+              "description": "Optional GPHN/CCHN license filter."
+            },
+            "includeKnowledge": {
+              "type": "boolean",
+              "default": false,
+              "description": "Include matching Standard JDs, interview Q&As, dossiers & contract clauses from Career Knowledge FTS5."
+            },
+            "scope": {
+              "type": "string",
+              "enum": [
+                "all",
+                "jobs",
+                "employers"
+              ],
+              "default": "all"
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en"
+              ],
+              "default": "vi"
+            },
+            "limit": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 20,
+              "default": 8
+            }
+          }
+        }
+      },
+      {
+        "name": "get_career_knowledge_graph",
+        "description": "Traverse Health Vietnam's Career Knowledge Graph connecting live jobs, verified employers, 40 Standard JDs, 12 sectors, 21 categories, 63 locations, career transitions, 10 research dossiers, 10 salary calculators, and clinical medical topics.",
+        "input_schema": {
+          "type": "object",
+          "properties": {
+            "kind": {
+              "type": "string",
+              "enum": [
+                "job",
+                "employer",
+                "jd",
+                "sector",
+                "cat",
+                "prof",
+                "loc",
+                "dossier",
+                "tool",
+                "market-report"
+              ],
+              "description": "Graph root entity kind."
+            },
+            "slug": {
+              "type": "string",
+              "description": "Entity slug or ID (e.g. 'bac-si-da-khoa' for jd, 'duoc' for sector, 'vinmec' for employer, '2026' for market-report)."
+            },
+            "lang": {
+              "type": "string",
+              "enum": [
+                "vi",
+                "en"
+              ],
+              "default": "vi"
+            }
+          },
+          "required": [
+            "kind",
+            "slug"
+          ]
+        }
+      }
+    ],
+    "config_enabled": false,
+    "logo_url": "https://agentchat.oss-cn-beijing.aliyuncs.com/icons/mcp/mcp.png",
+    "tools": [
+      "search_medical_guides",
+      "get_medical_knowledge_graph",
+      "search_medical_hubs",
+      "list_health_topics",
+      "recommend_clinical_tools",
+      "calculate_health_metric",
+      "get_clinical_methodology",
+      "get_health_quiz_methodology",
+      "calculate_vn_salary_benefits",
+      "search_medical_directory",
+      "search_healthcare_jobs",
+      "get_career_knowledge_graph"
+    ]
   }
 ]
