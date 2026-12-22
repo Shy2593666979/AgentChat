@@ -1,8 +1,10 @@
 import base64
+import ipaddress
 import json
+import socket
 import httpx
 from typing import Any
-from urllib.parse import urlencode
+from urllib.parse import urlencode, urlparse
 
 from agentchat.database.models.register_mcp_tool import RegisterMcpTool
 from loguru import logger
@@ -58,13 +60,19 @@ class RegisterMcpToolExecute:
         for var_name, var_val in path_vars.items():
             full_url = full_url.replace(f"{{{var_name}}}", var_val)
 
+        try:
+            cls._validate_target_url(full_url)
+        except ValueError as e:
+            logger.warning(f"Blocked unsafe HTTP request for tool {tool.name}: {e}")
+            return {"isError": True, "content": [{"type": "text", "text": str(e)}]}
+
         # 编码 body
         body_bytes: bytes | None = None
         if body_data:
             body_bytes = cls._encode_body(body_data, content_type)
 
         try:
-            async with httpx.AsyncClient(timeout=30.0) as client:
+            async with httpx.AsyncClient(timeout=30.0, follow_redirects=False) as client:
                 resp = await client.request(
                     method=method,
                     url=full_url,
@@ -87,6 +95,47 @@ class RegisterMcpToolExecute:
         except Exception as e:
             logger.error(f"HTTP request failed for tool {tool.name}: {e}")
             return {"isError": True, "content": [{"type": "text", "text": str(e)}]}
+
+    @classmethod
+    def _validate_target_url(cls, url: str) -> None:
+        """Validate target URL to prevent SSRF against internal or metadata endpoints."""
+        parsed = urlparse(url)
+        if parsed.scheme not in ("http", "https"):
+            raise ValueError(f"Unsupported URL scheme: {parsed.scheme!r}")
+        hostname = (parsed.hostname or "").strip().lower()
+        if not hostname:
+            raise ValueError("Target URL must include a valid hostname")
+        if hostname in ("localhost",) or hostname.endswith((".localhost", ".local")):
+            raise ValueError(f"Requests to local host {hostname!r} are not allowed")
+
+        addresses: list[ipaddress.IPv4Address | ipaddress.IPv6Address] = []
+        try:
+            addresses.append(ipaddress.ip_address(hostname))
+        except ValueError:
+            try:
+                infos = socket.getaddrinfo(hostname, parsed.port or (443 if parsed.scheme == "https" else 80), type=socket.SOCK_STREAM)
+            except socket.gaierror as err:
+                raise ValueError(f"Failed to resolve host {hostname!r}: {err}") from err
+            for info in infos:
+                addr_str = info[4][0]
+                try:
+                    addresses.append(ipaddress.ip_address(addr_str))
+                except ValueError:
+                    continue
+
+        if not addresses:
+            raise ValueError(f"No valid IP address resolved for host {hostname!r}")
+
+        for ip in addresses:
+            if (
+                ip.is_private
+                or ip.is_loopback
+                or ip.is_link_local
+                or ip.is_multicast
+                or ip.is_reserved
+                or ip.is_unspecified
+            ):
+                raise ValueError(f"Requests to non-public IP address {ip} are not allowed")
 
     @classmethod
     def _encode_body(cls, body: Any, content_type: str) -> bytes | None:
