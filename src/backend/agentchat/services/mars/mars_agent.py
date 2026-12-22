@@ -142,7 +142,8 @@ class MarsAgent:
                     else:
                         tool_result = await handler(request)
                     operation["failed"] = getattr(tool_result, "status", None) == "error"
-            except Exception:
+            except Exception as err:
+                logger.error(f"Mars tool '{name}' execution failed: {err}")
                 await self.mars_output_queue.put(
                     {
                         "type": "tool_error",
@@ -153,7 +154,12 @@ class MarsAgent:
                         },
                     }
                 )
-                raise
+                return ToolMessage(
+                    content=f"Error executing tool {name}: {err}",
+                    name=name,
+                    tool_call_id=request.tool_call["id"],
+                    status="error",
+                )
             finally:
                 mars_tool_id.reset(context_token)
             failed = isinstance(tool_result, ToolMessage) and tool_result.status == "error"
