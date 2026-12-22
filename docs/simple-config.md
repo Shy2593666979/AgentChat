@@ -119,6 +119,16 @@ multi_models:
     model_name: "assetfeed/assetfeed-rerank-v1"
 ```
 
+也可以用 Hopscotch 的 OpenAI 兼容 `/v1/embeddings` 接口做知识库向量化。`base_url` 填 `https://api.hopscotchlabs.ai/v1`，现有 embedding 客户端会自动拼接 `/embeddings`。`model_name` 需要写成 `provider/model` 形式，例如 `deepinfra/bge-m3`（1024 维），不带前缀的模型名会被拒绝。API Key 在 [platform.hopscotchlabs.ai/keys](https://platform.hopscotchlabs.ai/keys) 创建，接入说明见 [Hopscotch 文档](https://docs.hopscotchlabs.ai/integrations/overview)。这个示例只替换 `embedding`，`rerank` 仍按上文单独配置。
+
+```yaml
+multi_models:
+  embedding:
+    api_key: "Hopscotch API Key"
+    base_url: "https://api.hopscotchlabs.ai/v1"
+    model_name: "deepinfra/bge-m3"
+```
+
 天气、Tavily、邮件等工具仍遵循各自的服务配置要求。它们不再是基础启动的必填项，不代表全部工具都已免 Key。默认 MCP 也需要远端端点可访问，并绑定到智能体后才会用于该智能体的对话。
 
 ## 修改端口或部署地址
