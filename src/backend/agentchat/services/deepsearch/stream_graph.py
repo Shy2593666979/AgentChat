@@ -402,6 +402,7 @@ class StreamingGraph:
 
         async def graph_task():
             token = stream_callback.set(self._stream_callback)
+            cancelled = False
             try:
                 # 使用 astream 异步流式调用
                 async for chunk in graph.astream(
@@ -412,24 +413,34 @@ class StreamingGraph:
                     # astream 已经将每个节点的输出流式化，
                     # 我们可以通过回调把它们送到队列
                     pass # astream本身就会触发节点中的stream_output
+            except asyncio.CancelledError:
+                cancelled = True
+                raise
             except Exception as e:
                 logger.error(f"图执行失败: {e}")
                 await self._stream_callback(StreamOutput("error", "system", f"执行出错: {e}"))
             finally:
-                await self._stream_callback(StreamOutput("end", "system", "执行完成"))
+                if not cancelled:
+                    await self._stream_callback(StreamOutput("end", "system", "执行完成"))
                 stream_callback.reset(token)
 
         # 启动图执行任务
         task = asyncio.create_task(graph_task())
 
         # 从队列中异步地yield输出
-        while True:
-            output = await self.output_queue.get()
-            yield output
-            if output.get("type") == "end":
-                break
-
-        await task
+        try:
+            while True:
+                output = await self.output_queue.get()
+                yield output
+                if output.get("type") == "end":
+                    break
+        finally:
+            if not task.done():
+                task.cancel()
+            try:
+                await task
+            except asyncio.CancelledError:
+                pass
 
 
 def get_research_topic(messages):
