@@ -7,7 +7,7 @@
 """
 import json
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from langchain_core.messages import HumanMessage
 from langgraph.types import Command
 from pydantic import BaseModel
@@ -111,6 +111,13 @@ async def completion(
     )
 
 
+def _verify_task_owner_or_admin(task, login_user: UserPayload) -> None:
+    if task is None:
+        raise HTTPException(status_code=404, detail="Registration task not found")
+    if task.user_id != login_user.user_id and not login_user.is_admin():
+        raise HTTPException(status_code=403, detail="Not authorized to manage this registration task")
+
+
 @router.post("/completion/hitl/approve")
 async def hitl_approve(
     req: HitlApproveReq,
@@ -123,6 +130,7 @@ async def hitl_approve(
     """
     set_user_id_context(login_user.user_id)
     task = await RegisterMcpTaskDao.get_task(req.task_id)
+    _verify_task_owner_or_admin(task, login_user)
     _, model = await resolve_mcp_model(task, login_user.user_id, req.model_id, "approve", req.interrupt_id)
 
     command = Command(
@@ -182,6 +190,7 @@ async def hitl_reject(
     """
     set_user_id_context(login_user.user_id)
     task = await RegisterMcpTaskDao.get_task(req.task_id)
+    _verify_task_owner_or_admin(task, login_user)
     _, model = await resolve_mcp_model(task, login_user.user_id, req.model_id, "reject", req.interrupt_id)
 
     feedback = req.feedback.strip()
