@@ -424,6 +424,7 @@ class GeneralAgent:
     async def astream(self, messages: List[BaseMessage]) -> AsyncGenerator[Dict[str, Any], None]:
         """流式调用主方法"""
         response_content = ""
+        has_answer = False
         try:
             async for token, metadata in self.react_agent.astream(
                 input={
@@ -437,9 +438,14 @@ class GeneralAgent:
                 stream_mode=["messages", "custom"],
             ):
                 if token == "custom":
+                    # 工具调用前的说明不是最终回答。
+                    if metadata.get("status") == "START":
+                        has_answer = False
                     yield self.wrap_event(metadata)
                 elif isinstance(metadata[0], AIMessageChunk) and metadata[0].content:
                     response_content += metadata[0].content
+                    if metadata[0].content.strip():
+                        has_answer = True
                     yield {
                         "type": "response_chunk",
                         "timestamp": time.time(),
@@ -468,6 +474,16 @@ class GeneralAgent:
                     "message": "模型执行失败，已保留收到的内容，请重试。",
                 },
             }
+        else:
+            if not has_answer:
+                yield {
+                    "type": "error",
+                    "timestamp": time.time(),
+                    "data": {
+                        "code": "EMPTY_MODEL_REPLY",
+                        "message": "模型未返回有效回答，请重试。",
+                    },
+                }
 
     def stop_streaming_callback(self):
         self.stop_streaming = True
