@@ -1,0 +1,2 @@
+agentprobe-toolkit==1.12.0 \
+    --hash=sha256:23812aef1ed9fa2518fb69dee0623d08a9f5b1945bd47d8b8f7204f8982637a8
