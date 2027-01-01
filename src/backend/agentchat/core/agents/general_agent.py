@@ -54,6 +54,10 @@ class ModelCallLimitExceeded(Exception):
     """本轮模型调用次数已达上限。"""
 
 
+class ToolCallTruncated(Exception):
+    """模型回复达到长度上限，工具调用不完整。"""
+
+
 class AgentConfig(BaseModel):
     user_id: str
     llm_id: str
@@ -79,6 +83,12 @@ class EmitEventAgentMiddleware(AgentMiddleware):
         self, state: StreamAgentState, runtime: Runtime
     ) -> dict[str, Any] | None:
         last_message = state["messages"][-1]
+        # 被截断的参数可能仍能解析，因此以 finish_reason 为准，整批工具都不执行。
+        if (
+            last_message.tool_calls or last_message.invalid_tool_calls
+        ) and last_message.response_metadata.get("finish_reason") == "length":
+            raise ToolCallTruncated
+
         if last_message.tool_calls:
             # 最后一次调用可以直接回答，但不再启动需要下一轮模型处理的工具。
             count = state["model_call_count"] + 1
@@ -462,6 +472,15 @@ class GeneralAgent:
                 "data": {
                     "code": "MODEL_CALL_LIMIT",
                     "message": "本轮模型调用次数已达上限，请简化问题后重试。",
+                },
+            }
+        except ToolCallTruncated:
+            yield {
+                "type": "error",
+                "timestamp": time.time(),
+                "data": {
+                    "code": "TOOL_CALL_TRUNCATED",
+                    "message": "模型回复达到长度上限，工具调用不完整，未执行。请简化问题后重试。",
                 },
             }
         # 针对模型回复进行兜底操作，错误类型包括：敏感词，模型问题

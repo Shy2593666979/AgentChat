@@ -63,6 +63,14 @@ jobs:
           YAML
       - name: 运行后端测试
         run: uv run --locked pytest tests -q
+      - name: AgentProbe 离线回归测试
+        if: ${{ !cancelled() }}
+        continue-on-error: true
+        timeout-minutes: 3
+        run: |
+          uv pip install --python .venv/bin/python --target "$RUNNER_TEMP/agentprobe" \
+            --require-hashes --only-binary :all: --no-deps -r tests/manual/agentprobe-requirements.txt
+          PYTHONPATH="$RUNNER_TEMP/agentprobe" .venv/bin/python -m tests.manual.agentprobe_sweep
 
   frontend:
     name: 前端检查与构建
