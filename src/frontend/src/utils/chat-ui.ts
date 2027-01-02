@@ -1,4 +1,4 @@
-import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { fetchEventSource } from 'fetch-sse-kit';
 import { formatDataDate, safeResourceUrl } from './data-pages';
 import type { ChatMessage } from '../type';
 import { updateChatEvent } from './chat-tool-events';
