@@ -1,5 +1,5 @@
 // 主要负责的是与LLM进行对话的接口，LLM输入需要流式输出
-import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { fetchEventSource } from 'fetch-sse-kit';
 
 export interface Chat {
   conversationId: string

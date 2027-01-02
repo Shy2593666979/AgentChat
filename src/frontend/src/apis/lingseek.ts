@@ -1,4 +1,4 @@
-import { fetchEventSource } from '@microsoft/fetch-event-source'
+import { fetchEventSource } from 'fetch-sse-kit'
 
 const BASE_URL = import.meta.env.VITE_API_BASE_URL || ''
 

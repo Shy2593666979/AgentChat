@@ -1,4 +1,4 @@
-import { fetchEventSource } from '@microsoft/fetch-event-source';
+import { fetchEventSource } from 'fetch-sse-kit';
 
 // 发送Mars聊天消息
 export function sendMarsChat(userInput: string, abortController: AbortController, 

@@ -11,7 +11,6 @@
   },
   "dependencies": {
     "@ag-ui/core": "1.0.0",
-    "@microsoft/fetch-event-source": "^2.0.1",
     "@vueuse/core": "^10.9.0",
     "axios": "^1.6.8",
     "echarts": "^6.0.0",
@@ -26,7 +25,8 @@
     "vditor": "^3.11.2",
     "vue": "^3.4.21",
     "vue-router": "^4.3.0",
-    "zod": "4.6.7"
+    "zod": "4.6.7",
+    "fetch-sse-kit": "^0.1.0"
   },
   "devDependencies": {
     "@types/lodash": "^4.17.0",
